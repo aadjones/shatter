@@ -61,6 +61,12 @@ let showcaseTimer = null;
 let interactiveSeed = null;
 let regenTimer = null;
 
+// Shuffle animation
+let shuffleAnimating = false;
+let shuffleStartTime = 0;
+let shuffleOldPlanes = [];
+var SHUFFLE_MS = 800;
+
 // DOM refs (set in setup)
 let densitySlider, sizeSlider;
 
@@ -94,6 +100,17 @@ function setup() {
   document.getElementById('back-btn').addEventListener('click', function () {
     switchMode('showcase');
   });
+  document.getElementById('shuffle-btn').addEventListener('click', function () {
+    // Snapshot current end positions before regenerating
+    shuffleOldPlanes = planes.map(function (p) {
+      return { ex: p.ex, ey: p.ey, ez: p.ez, erx: p.erx, ery: p.ery, erz: p.erz, w: p.w, h: p.h };
+    });
+    interactiveSeed = Math.floor(Math.random() * 1000000);
+    generateInstant(getUserParams());
+    shuffleAnimating = true;
+    shuffleStartTime = millis();
+    loop();
+  });
   densitySlider.addEventListener('input', onSliderChange);
   sizeSlider.addEventListener('input', onSliderChange);
 
@@ -124,9 +141,18 @@ function draw() {
   shaderProgram.setUniform('uNoiseScale', mode === 'creator' ? 0.01 : p.noiseScale);
 
   if (mode === 'creator') {
-    // Static render at t=1 (fully scattered)
-    drawPlanesAtT(1);
-    noLoop();
+    if (shuffleAnimating) {
+      let t = constrain((millis() - shuffleStartTime) / SHUFFLE_MS, 0, 1);
+      let easedT = easeOutCubic(t);
+      drawShuffleTransition(easedT);
+      if (t >= 1) {
+        shuffleAnimating = false;
+        noLoop();
+      }
+    } else {
+      drawPlanesAtT(1);
+      noLoop();
+    }
     return;
   }
 
@@ -202,6 +228,30 @@ function drawPlanesAtT(t) {
     rotateY(ry);
     rotateZ(rz);
     plane(pl.w, pl.h);
+    pop();
+  }
+}
+
+function drawShuffleTransition(t) {
+  for (let i = 0; i < planes.length; i++) {
+    let pl = planes[i];
+    let old = i < shuffleOldPlanes.length ? shuffleOldPlanes[i] : pl;
+
+    let x = lerp(old.ex, pl.ex, t);
+    let y = lerp(old.ey, pl.ey, t);
+    let z = lerp(old.ez, pl.ez, t);
+    let rx = lerp(old.erx, pl.erx, t);
+    let ry = lerp(old.ery, pl.ery, t);
+    let rz = lerp(old.erz, pl.erz, t);
+    let w = lerp(old.w, pl.w, t);
+    let h = lerp(old.h, pl.h, t);
+
+    push();
+    translate(x, y, z);
+    rotateX(rx);
+    rotateY(ry);
+    rotateZ(rz);
+    plane(w, h);
     pop();
   }
 }
