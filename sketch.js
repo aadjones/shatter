@@ -26,15 +26,15 @@ var PRESETS = {
   },
   voidscream: {
     label: 'The Void Screams Back',
-    numPlanes: 8000,
-    planeW: [2, 12],
-    planeH: [20, 180],
-    volume: 700,
+    numPlanes: 4000,
+    planeW: [8, 40],
+    planeH: [40, 200],
+    volume: 550,
     maxRotation: Math.PI * 2,
-    shardDuration: 0.6,
-    totalDuration: 3,
-    noiseAmplitude: 40,
-    noiseScale: 0.02,
+    shardDuration: 0.8,
+    totalDuration: 5,
+    noiseAmplitude: 30,
+    noiseScale: 0.015,
   },
 };
 
@@ -393,7 +393,15 @@ function buildPlanes(numPlanes, planeWRange, planeHRange, volume, maxRotation, s
 }
 
 function randomPreset() {
-  return PRESET_KEYS[Math.floor(Math.random() * PRESET_KEYS.length)];
+  // Weighted selection: favor swarm (middle option)
+  var weights = { congregation: 0.25, swarm: 0.55, voidscream: 0.20 };
+  var r = Math.random();
+  var cumulative = 0;
+  for (var i = 0; i < PRESET_KEYS.length; i++) {
+    cumulative += weights[PRESET_KEYS[i]] || (1 / PRESET_KEYS.length);
+    if (r < cumulative) return PRESET_KEYS[i];
+  }
+  return PRESET_KEYS[PRESET_KEYS.length - 1];
 }
 
 // ── Keyboard controls ────────────────────────────────────────────
